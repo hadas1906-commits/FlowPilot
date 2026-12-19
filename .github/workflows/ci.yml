@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Restore API
+        run: dotnet restore backend/FlowPilot.Api/FlowPilot.Api.csproj
+      - name: Restore Worker
+        run: dotnet restore backend/FlowPilot.Worker/FlowPilot.Worker.csproj
+      - name: Build API
+        run: dotnet build backend/FlowPilot.Api/FlowPilot.Api.csproj -c Release --no-restore
+      - name: Build Worker
+        run: dotnet build backend/FlowPilot.Worker/FlowPilot.Worker.csproj -c Release --no-restore
+      - name: Test
+        run: dotnet test backend/FlowPilot.Tests/FlowPilot.Tests.csproj -c Release
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Build
+        run: npm run build
