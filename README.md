@@ -1,45 +1,44 @@
 # FlowPilot — Event-Driven Business Automation Platform
 
-FlowPilot is a portfolio project that demonstrates how a business request can move through an asynchronous automation pipeline instead of being handled manually.
+[![CI](https://github.com/hadas1906-commits/FlowPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/hadas1906-commits/FlowPilot/actions/workflows/ci.yml)
+![.NET](https://img.shields.io/badge/.NET-9.0-512BD4)
+![React](https://img.shields.io/badge/React-TypeScript-149ECA)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-Event--Driven-FF6600)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
 
-A user creates a request in a React dashboard. The ASP.NET Core API stores it in PostgreSQL and publishes a `request.created` event to RabbitMQ. A separate .NET Worker Service consumes the event, evaluates active workflow rules, executes matching actions, and records every important step in an audit log.
+**FlowPilot** is an event-driven business automation platform built to demonstrate production-oriented backend, cloud and DevOps skills beyond a typical CRUD application.
 
-## Why this project exists
+A user creates a business request in a React dashboard. The ASP.NET Core API persists it in PostgreSQL and publishes a `request.created` event to RabbitMQ. A separate .NET Worker Service consumes the event, evaluates active workflow rules, executes matching actions, and records each important decision in an audit log.
 
-The goal is to demonstrate production-oriented engineering skills that are different from a typical CRUD application:
+## Portfolio highlights
 
-- asynchronous/event-driven processing
-- ASP.NET Core API design
-- background workers
-- PostgreSQL persistence
-- RabbitMQ messaging
-- Dockerized multi-service development
-- automated tests
-- GitHub Actions CI
-- auditability and explainable business rules
+- **Event-driven architecture** with RabbitMQ and asynchronous background processing
+- **ASP.NET Core / .NET 9** API with Entity Framework Core and PostgreSQL
+- **React + TypeScript** operations dashboard
+- **Rule engine** using data-driven trigger, condition and action definitions
+- **Auditable automation** with a clear trail of rule evaluations and executed actions
+- **Docker Compose** for a reproducible multi-service local environment
+- **Automated testing** with xUnit
+- **GitHub Actions CI** that builds the backend and frontend and runs the tests on every push
 
 ## Architecture
 
-```text
-React + TypeScript
-       |
-       | REST
-       v
-ASP.NET Core API ---------> PostgreSQL
-       |
-       | request.created
-       v
-    RabbitMQ
-       |
-       v
-.NET Worker Service ------> PostgreSQL
-       |
-       +--> evaluate workflow
-       +--> create task / update status
-       +--> write audit entry
+```mermaid
+flowchart LR
+    UI[React + TypeScript Dashboard] -->|REST| API[ASP.NET Core API]
+    API --> DB[(PostgreSQL)]
+    API -->|request.created| MQ[RabbitMQ]
+    MQ --> WORKER[.NET Worker Service]
+    WORKER --> RULES[Workflow Rule Evaluation]
+    RULES --> ACTIONS[Create Task / Mark for Review]
+    ACTIONS --> DB
+    WORKER --> AUDIT[Audit Log]
+    AUDIT --> DB
 ```
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+The API is responsible for request intake, persistence and event publication. Workflow execution happens asynchronously in the Worker so that user-facing request handling is not coupled to automation processing.
+
+More detail: [Architecture documentation](docs/ARCHITECTURE.md)
 
 ## MVP features
 
@@ -51,38 +50,25 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Background evaluation through RabbitMQ
 - Create-task automation action
 - Mark-for-review automation action
-- Pause/activate workflows
+- Pause and activate workflows
 - Complete generated tasks
 - Audit trail for requests, conditions and actions
 - Responsive React UI
-- PostgreSQL database
-- Docker Compose setup
+- PostgreSQL persistence
+- Docker Compose environment
 - xUnit tests for the rule evaluator
 - GitHub Actions CI for backend, worker, tests and frontend
 
 ## Tech stack
 
-### Frontend
-- React
-- TypeScript
-- Vite
-- CSS
-
-### Backend
-- C# / .NET 9
-- ASP.NET Core Minimal APIs
-- Entity Framework Core
-- Npgsql
-
-### Async processing
-- .NET Worker Service
-- RabbitMQ
-
-### Data and DevOps
-- PostgreSQL
-- Docker / Docker Compose
-- GitHub Actions
-- xUnit
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| API | C# / .NET 9, ASP.NET Core Minimal APIs |
+| Persistence | PostgreSQL, Entity Framework Core, Npgsql |
+| Async processing | .NET Worker Service, RabbitMQ |
+| Testing | xUnit |
+| DevOps | Docker, Docker Compose, GitHub Actions |
 
 ## Repository structure
 
@@ -96,18 +82,20 @@ FlowPilot/
 │   └── FlowPilot.Tests/
 ├── frontend/
 ├── docs/
+│   ├── ARCHITECTURE.md
+│   └── INTERVIEW-TALKING-POINTS.md
 ├── .github/workflows/ci.yml
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
 ```
 
-## Run with Docker
+## Quick start with Docker
 
-Prerequisites: Docker Desktop with Docker Compose.
+Prerequisite: Docker Desktop with Docker Compose.
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/hadas1906-commits/FlowPilot.git
 cd FlowPilot
 cp .env.example .env
 docker compose up --build
@@ -120,29 +108,29 @@ Open:
 - OpenAPI document: `http://localhost:8080/openapi/v1.json`
 - RabbitMQ management: `http://localhost:15672`
 
-RabbitMQ credentials come from `.env`.
+RabbitMQ credentials are configured through `.env`.
 
-## Demo flow
+## Demo scenario
 
-The application seeds one workflow:
+The application seeds a workflow that demonstrates the end-to-end architecture:
 
-> When a new request has an amount greater than 5,000, create a `Manager approval required` task.
+> **When** a new request is created  
+> **If** the amount is greater than 5,000  
+> **Then** create a `Manager approval required` task
 
-To demonstrate the architecture:
+Try it:
 
 1. Open the dashboard.
 2. Create a request with an amount such as `7200`.
-3. The API stores the request and publishes a queue event.
-4. The worker consumes the event.
-5. The rule evaluates to true.
-6. A task appears in the dashboard.
-7. The audit log shows the request, queue publication, condition result and action.
+3. The API saves the request and publishes `request.created`.
+4. RabbitMQ delivers the event to the Worker.
+5. The Worker evaluates the active workflow.
+6. A manager approval task is created.
+7. The audit log records the condition result and action.
 
-Then create another request below 5,000 and show that the condition is evaluated but no task is created.
+Create another request below 5,000 to demonstrate a rule that is evaluated but does not match.
 
-## API examples
-
-Create a request:
+## API example
 
 ```http
 POST /api/requests
@@ -155,7 +143,7 @@ Content-Type: application/json
 }
 ```
 
-Create a workflow:
+A workflow can also be created through the API:
 
 ```http
 POST /api/workflows
@@ -172,45 +160,58 @@ Content-Type: application/json
 }
 ```
 
-## Automated tests
+## Tests
 
 ```bash
 dotnet test backend/FlowPilot.Tests/FlowPilot.Tests.csproj
 ```
 
-The domain tests validate rule behavior independently from infrastructure.
+The rule evaluator is isolated from infrastructure so business-rule behavior can be tested independently.
 
-## CI
+## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes and pull requests to `main` and performs:
+The CI workflow runs on pushes and pull requests to `main` and performs:
 
-- backend restore/build
-- worker restore/build
+- API restore and build
+- Worker restore and build
 - xUnit tests
-- frontend dependency install/build
+- Frontend dependency installation and production build
 
-## Engineering trade-offs
+The latest `main` build is represented by the CI badge at the top of this page.
 
-This repository is intentionally a focused MVP rather than a fake enterprise system.
+## Engineering decisions
 
-The current API saves the business request and then publishes the queue event. A production version should use the **transactional outbox pattern** so database persistence and event delivery cannot diverge after a process failure.
+### Why a Worker Service?
 
-The MVP also uses `EnsureCreated` to make the demo easy to start. Production deployment should use versioned EF Core migrations.
+Workflow execution happens outside the HTTP request path. This keeps API requests focused on intake and persistence and provides a natural boundary for background processing, retry strategies and independent scaling.
 
-## Good next improvements
+### Why RabbitMQ?
 
-- Transactional outbox + retry policy
+RabbitMQ creates an asynchronous boundary between request intake and automation processing. The API can publish an event while the Worker handles the business workflow separately.
+
+### Why not split everything into microservices?
+
+This project uses a focused architecture: separate API and Worker processes with a shared domain and database. It demonstrates asynchronous systems without adding unnecessary operational complexity solely for the sake of using a microservices label.
+
+## Production hardening roadmap
+
+The current API saves the request and then publishes the event. A production version should introduce the **transactional outbox pattern** so database persistence and event delivery cannot diverge after a process failure.
+
+Additional improvements:
+
+- Transactional outbox and retry policy
 - Dead-letter queue
 - Authentication and organization/tenant isolation
 - Workflow builder with multiple conditions and actions
-- Webhook/email actions
+- Webhook and email actions
 - Idempotency for API requests and queue consumers
-- OpenTelemetry metrics and tracing
-- Terraform cloud infrastructure
-- Managed PostgreSQL + secret management
+- OpenTelemetry metrics and distributed tracing
+- Terraform infrastructure
+- Managed PostgreSQL and secret management
+- Versioned EF Core migrations instead of `EnsureCreated`
 
 ## Interview summary
 
-> Built FlowPilot, an event-driven business automation platform using ASP.NET Core, React/TypeScript, PostgreSQL, RabbitMQ and a .NET Worker Service. Designed asynchronous request processing, data-driven workflow rules, auditable automation actions, Docker Compose local infrastructure, unit tests and GitHub Actions CI.
+> Built FlowPilot, an event-driven business automation platform using ASP.NET Core, React/TypeScript, PostgreSQL, RabbitMQ and a .NET Worker Service. Designed asynchronous request processing, data-driven workflow rules, auditable automation actions, Docker Compose local infrastructure, automated tests and GitHub Actions CI.
 
-See [docs/INTERVIEW-TALKING-POINTS.md](docs/INTERVIEW-TALKING-POINTS.md) for a short interview explanation.
+For a concise technical explanation: [Interview talking points](docs/INTERVIEW-TALKING-POINTS.md)
