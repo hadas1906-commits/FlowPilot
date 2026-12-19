@@ -1,4 +1,5 @@
 using FlowPilot.Domain;
+using Xunit;
 
 namespace FlowPilot.Tests;
 
@@ -11,7 +12,9 @@ public sealed class ConditionEvaluatorTests
     {
         var workflow = Workflow("amount", "greaterThan", "5000");
         var request = Request(amount: 7200);
+
         var result = _evaluator.Evaluate(workflow, request);
+
         Assert.True(result.IsMatch);
     }
 
@@ -20,7 +23,9 @@ public sealed class ConditionEvaluatorTests
     {
         var workflow = Workflow("amount", "greaterThan", "5000");
         var request = Request(amount: 5000);
+
         var result = _evaluator.Evaluate(workflow, request);
+
         Assert.False(result.IsMatch);
     }
 
@@ -29,7 +34,9 @@ public sealed class ConditionEvaluatorTests
     {
         var workflow = Workflow("customerName", "contains", "acme");
         var request = Request(customer: "ACME North");
+
         var result = _evaluator.Evaluate(workflow, request);
+
         Assert.True(result.IsMatch);
     }
 
@@ -38,7 +45,9 @@ public sealed class ConditionEvaluatorTests
     {
         var workflow = Workflow("amount", "greaterThan", "not-a-number");
         var request = Request(amount: 7200);
+
         var result = _evaluator.Evaluate(workflow, request);
+
         Assert.False(result.IsMatch);
         Assert.Contains("valid number", result.Explanation);
     }
